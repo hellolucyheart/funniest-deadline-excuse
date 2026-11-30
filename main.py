@@ -39,8 +39,12 @@ MAX_CHARS = 120
 # The entry must dodge them, so the program refuses to write a line
 # containing any. Traffic joins the list: "stuck in traffic" is the
 # oldest spoken excuse in the book, and the line must earn its laugh
-# from a detail nobody saw coming, not a familiar one.
-BANNED_PHRASES = ("my dog ate", "wi-fi died", "wifi died", "alarm", "traffic")
+# from a detail nobody saw coming, not a familiar one. The printer
+# joins too: "my printer jammed / broke / ran out of ink" is the
+# office version of the dog-eating-homework story — a dead machine
+# blamed for a missed deadline is a punchline the judge has heard
+# a thousand times, so any line leaning on it is rejected here.
+BANNED_PHRASES = ("my dog ate", "wi-fi died", "wifi died", "alarm", "traffic", "printer")
 
 # The excuse: the work was done and about to be sent, until a toddler
 # hit reply-all with a photo of lunch instead.
@@ -74,6 +78,14 @@ def main():
     path = os.path.join(out_dir, OUT_NAME)
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(entry + "\n")
+    # Read the file back and prove the bytes on disk are exactly the
+    # validated entry plus one trailing newline — a silent write error
+    # or a stray encoding change must fail loudly, never ship a
+    # corrupted entry to the grader.
+    with open(path, "r", encoding="utf-8", newline="") as handle:
+        written = handle.read()
+    if written != entry + "\n":
+        raise ValueError(f"{path} does not contain the validated entry")
     print(f"wrote {path} ({len(entry)} chars)")
     print(entry)
     return 0
